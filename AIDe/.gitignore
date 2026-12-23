@@ -1,0 +1,19 @@
+# .NET 编译产物
+**/bin/
+**/obj/
+*.dll
+*.pdb
+*.deps.json
+*.runtimeconfig.json
+*.dll.config
+
+# AIDe 自身分析输出
+.aide/
+
+# 测试覆盖率产物
+*.coverage
+coverage*.json
+
+# 编辑器/系统
+.vs/
+*.user
