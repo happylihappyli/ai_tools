@@ -51,8 +51,18 @@ IS_WINDOWS = (platform.system() == "Windows")
 # ===== 1. 环境 =====
 # Windows 优先把 MinGW / Qt6 塞进 PATH, 后面 pkg-config / moc / g++ 才找得到
 if IS_WINDOWS:
-    MINGW_BIN = os.environ.get("MINGW_BIN", r"D:\Code\msys64\mingw64\bin")
-    QT_PREFIX = os.environ.get("QT_PREFIX", r"D:\Code\Qt\Qt6win\6.9.0\mingw_64")
+    import shutil
+    # 默认: 环境变量 → PATH 里的 g++ (MSYS2/MinGW) → 历史硬编码路径
+    MINGW_BIN = os.environ.get("MINGW_BIN", "")
+    if not MINGW_BIN or not os.path.isdir(MINGW_BIN):
+        _gpp = shutil.which("g++")
+        MINGW_BIN = os.path.dirname(_gpp) if _gpp else r"D:\Code\msys64\mingw64\bin"
+    QT_PREFIX = os.environ.get("QT_PREFIX", "")
+    if not QT_PREFIX or not os.path.isdir(QT_PREFIX):
+        _r = subprocess.run(['pkg-config', '--variable=prefix', 'Qt6Core'],
+                            capture_output=True, text=True)
+        _cand = _r.stdout.strip() if _r.returncode == 0 else ""
+        QT_PREFIX = _cand if _cand and os.path.isdir(_cand) else r"D:\Code\Qt\Qt6win\6.9.0\mingw_64"
     if os.path.isdir(MINGW_BIN):
         os.environ["PATH"] = MINGW_BIN + os.pathsep + os.environ.get("PATH", "")
     _pkgconfig = os.path.join(QT_PREFIX, "lib", "pkgconfig")
@@ -125,12 +135,19 @@ def _pkg_var(name):
 
 MOC = _pkg_var('moc_location')
 if not MOC or not os.path.exists(MOC):
+    MOC = ''
     _qt_prefix = _pkg_var('prefix')
     if _qt_prefix:
-        for _name in ('moc.exe', 'moc'):
-            _cand = os.path.join(_qt_prefix, 'bin', _name)
-            if os.path.exists(_cand):
-                MOC = _cand
+        # MSYS2/MinGW 把 moc 放在 share/qt6/bin (不在 bin/), 逐个候选找
+        for _sub in ('bin',
+                     os.path.join('share', 'qt6', 'bin'),
+                     os.path.join('lib', 'qt6', 'bin')):
+            for _name in ('moc.exe', 'moc'):
+                _cand = os.path.join(_qt_prefix, _sub, _name)
+                if os.path.exists(_cand):
+                    MOC = _cand
+                    break
+            if MOC:
                 break
 if not MOC or not os.path.exists(MOC):
     MOC = 'moc'  # 兜底, 多数 distro moc 默认是 Qt5

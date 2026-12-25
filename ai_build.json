@@ -1,6 +1,5 @@
 {
   "name": "ai_tools",
-  "cwd": "/home/bv/code/ai_tools",
   "auto": ["build-ab"],
   "tasks": [
     {

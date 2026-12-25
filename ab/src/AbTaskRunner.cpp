@@ -412,7 +412,11 @@ QString AbTaskRunner::dumpErrorRingToFile(int exit_code) {
     auto now_t = std::chrono::system_clock::now();
     auto now_tt = std::chrono::system_clock::to_time_t(now_t);
     struct tm tm_buf;
+#ifdef _WIN32
+    localtime_s(&tm_buf, &now_tt);   // MinGW/MSVC 无 localtime_r
+#else
     localtime_r(&now_tt, &tm_buf);
+#endif
     char ts_buf[32];
     strftime(ts_buf, sizeof(ts_buf), "%Y%m%d_%H%M%S", &tm_buf);
 
